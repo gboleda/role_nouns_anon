@@ -1,0 +1,745 @@
+---
+title: "Role noun project: post-hoc analyses"
+date: "`r Sys.Date()`"
+output:
+  rmdformats::robobook:
+    df_print: paged
+    code_folding: hide
+    highlight: tango
+    lightbox: true
+    gallery: true
+    use_bookdown: true
+---
+
+# Load packages and data; recode data
+
+```{r setup, include=FALSE}
+rm(list=ls()) # start clean
+
+# source external R script 
+# loads required libraries 
+# and defines helper functions
+source("aux_functions.R")
+
+# global chunk options
+knitr::opts_chunk$set(
+  echo = TRUE,          # Show R code in output
+  warning = FALSE,      # Hide package/function warnings
+  fig.align = "center"  # Center all plots
+)
+
+# Set global plotting theme for consistency
+theme_set(theme_minimal())
+
+# download + load SUBTLEX-US (for frequency info)
+url <- "https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexus/subtlexus2.zip"
+zip_file <- file.path(".", "subtlexus2.zip")
+# download the zip file (mode = "wb" ensures correct binary transfer)
+download.file(url, destfile = zip_file, mode = "wb")
+unzip(zip_file, exdir = ".") # exdir: directory where to extract file
+freqfile <- "SUBTLEXus74286wordstextversion.txt"
+df_freq <- read.csv(file=freqfile, sep="\t")
+cat("Downloaded frequency file")
+# remove downloaded files to clean up
+file.remove(zip_file, freqfile)
+
+# folders
+datafolder <- "../data/"
+resultsfolder <- "results/"
+if (!dir.exists(resultsfolder)) {
+  dir.create(resultsfolder)
+}
+
+# main dataframe
+ifile <- file.path(datafolder, "responses-to-analyze.csv")
+df <- read.csv(file=ifile)
+
+# recode data + add necessary data for the graphs below
+df <-  df %>%
+  mutate(
+    yes_no_rn = factor(is_role_noun, levels = c(1, 0), labels = c("yes", "no"))
+    ) %>%
+  left_join(
+    df_freq %>% select(Word, head_noun_freq = Lg10WF),
+    by = c("head_noun" = "Word")
+  )  
+cat("Loaded and recoded response dataframe")
+```
+
+
+
+# Expressing the role through alternative role nouns
+
+## Goal and descriptive data
+
+We check whether the patterns are stable when considering alternative role nouns, like "server" for "waiter".
+
+```{r}
+df %>%
+  mutate(is_rn_alt = ifelse((is_alt_noun == 1 | is_role_noun == 1), "yes", "no")) %>%
+  count(is_rn_alt) %>%
+  mutate(perc = round(n / sum(n) * 100, 1)) %>%
+  rename(alternative_or_role_noun = is_rn_alt)
+```
+
+## Load models
+
+And check that they have the necessary data.
+
+```{r}
+modelfolder <- "models-with-alt/"
+mdls_all <- load_model_list(modelfolder)
+cat("models:", paste(names(mdls_all), collapse = ", "), "\n")
+```
+Check diagnostics
+```{r}
+for (model_name in names(mdls_all)) {
+   result_table <- check_mcmc_diagnostics(
+   model = mdls_all[[model_name]],
+   model_name = model_name
+   )
+   # print(result_table)
+}
+```
+
+Check that all models have K-fold criterion.
+
+```{r}
+kfold_summary <- check_kfold_status(mdls_all)
+print(kfold_summary)
+```
+
+## Model comparison
+
+```{r}
+# keep only the models that have a kfold comparison
+target_models <- kfold_summary %>%
+  filter(has_kfold) %>%
+  pull(model_name)
+
+mdls_kfold <- mdls_all[intersect(names(mdls_all), target_models)]
+comps <- compare_models_kfold(mdls_kfold, resultsfolder)
+
+comps %>%
+  mutate(across(where(is.numeric), ~ round(.x, digits = 1))) %>%
+  select(model, elpd_diff_top, se_diff_top, compare2top, compare2prev, z_ratio_vs_prev, elpd_diff_vs_prev, elpd_kfold)
+```
+
+Saving to file:
+```{r}
+kfold_to_tex(
+  comp_df    = comps,
+  model_meta = model_meta,
+  tex_file   = "results/tab_model_comparison_alt.tex"
+)
+```
+
+## Exploring the best model
+
+The best model is the one that has all the predictors except for family size.
+```{r}
+model <- mdls_all[["excluding_fam"]]
+summary(model)
+```
+
+Fixed effects:
+```{r}
+plot_posterior_effects(
+  model      = model,
+  var_labels = var_labels,
+  title      = "Posterior distributions of fixed effects:\nIncluding name alternatives",
+  #drop_intercept = TRUE,
+  file_name  = "results/posteriors_excluding_fam_alt.png"
+)
+```
+
+
+
+# Expressing the role through modifiers
+
+## Goal and distribution
+
+We check whether the we find that typicality is highest for role nouns, followed by a gerund + modifier ("man knitting"), followed by other types of referring expressions (e.g. "well-dressed man").
+
+```{r}
+df_gerund_other <- df %>%
+  mutate(
+    response_type = ifelse(response_type == "role_alt", "other", response_type),
+    response_type = factor(
+      response_type,
+      levels = c("other", "gerund_modifier", "role_expected")
+    )
+  )
+
+df_gerund_other %>%
+  count(response_type) %>%
+  mutate(perc = round(n / sum(n) * 100, 1))
+```
+
+## Model posteriors
+
+Load model and check that it converged well:
+
+```{r}
+fit_gerund <- readRDS("models-gerund-vs-other/only_typ.rds")
+fit_gerund$formula
+```
+
+```{r}
+mcmc_table <- check_mcmc_diagnostics(fit_gerund)
+```
+
+```{r}
+summarize_brms_model(
+  fit         = fit_gerund,
+  tex_file    = file.path(resultsfolder, "tab_model_summary_gerund_mod.tex"),
+  caption     = "Use of gerund modifiers: fixed-effects estimates and 95\\% credible intervals",
+  label       = "role-noun-model",
+  term_labels = var_labels,
+  digits      = 2
+)
+```
+
+Plot posteriors:
+
+```{r}
+# labels and colors
+cat_levels <- c("role_expected", "gerund_modifier", "other")
+cat_labels <- c("role noun", "gerund modifier", "other")
+cat_colors <- c(
+  "role noun"       = "#1b7837",
+  "gerund modifier" = "#762a83",
+  "other"           = "#636363"
+)
+
+# extract fixed-effect slope draws (excluding intercepts)
+draws_slopes <- as_draws_df(fit_gerund) %>%
+  as_tibble() %>%
+  select(starts_with("b_mu"), -ends_with("_Intercept")) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "parameter",
+    values_to = "value"
+  ) %>%
+  mutate(
+    category = ifelse(
+      grepl("^b_muroleexpected_", parameter),
+      "role_expected",
+      "gerund_modifier"
+    ),
+    category = factor(category, levels = cat_levels, labels = cat_labels),
+    predictor = sub("^b_mu(roleexpected|gerundmodifier)_", "", parameter),
+    predictor = recode(
+      predictor,
+      mean_typ_person_z = "Target typicality",
+      mean_typ_scene_z  = "Scene typicality"
+    ),
+    predictor = factor(
+      predictor,
+      levels = c(
+        "Scene typicality",
+        "Target typicality"
+      )
+    )
+  )
+
+# Summarize posterior intervals
+slope_summary <- draws_slopes %>%
+  group_by(predictor, category) %>%
+  summarise(
+    median = median(value),
+    q025   = quantile(value, 0.025),
+    q10    = quantile(value, 0.10),
+    q90    = quantile(value, 0.90),
+    q975   = quantile(value, 0.975),
+    .groups = "drop"
+  )
+
+# Forest plot
+pd <- position_dodge(width = 0.4)
+
+p_slopes <- ggplot(slope_summary, aes(x = median, y = predictor, color = category)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey45") +
+  geom_linerange(aes(xmin = q025, xmax = q975), linewidth = 0.6, position = pd) +
+  geom_linerange(aes(xmin = q10, xmax = q90), linewidth = 1.6, position = pd) +
+  geom_point(size = 2.6, position = pd) +
+  scale_color_manual(values = cat_colors, drop = TRUE) + # set drop = FALSE to force "other" into the legend
+  labs(
+    x = "Log-odds slope (relative to 'other')",
+    y = NULL,
+    color = "Response type"
+  ) +
+  theme_glossa() +
+  theme(
+    legend.position = "top"
+  )
+
+p_slopes
+```
+
+Save figure to file:
+```{r, message=TRUE}
+ofile <- paste0(resultsfolder, "plot_logodds_slopes_gerund_modifier.png")
+ggsave(
+  filename = ofile,
+  plot     = p_slopes,
+  width    = 6.3,
+  height   = 3.0,
+  dpi      = 300,
+  bg       = "white"
+)
+
+cat("Saved plot to ", ofile, "\n", sep = "")
+```
+
+## Test of the typicality hypothesis
+
+Explicit test of the role noun > gerund modifier > other hypothesis.
+
+```{r}
+fmt2 <- function(x) sprintf("%.2f", x)
+
+contrast_order <- c(
+  "role_T", "gerund_T", "diff_T",
+  "role_S", "gerund_S", "diff_S",
+  "role_both", "gerund_both", "diff_both"
+)
+
+contrast_blocks <- c(
+  "Target typicality",
+  "Scene typicality",
+  "Combined typicality (+1 SD each)"
+)
+
+# 1. Extract draws and compute contrast summaries
+
+# as_draws_df converts MCMC posterior samples from a fitted Bayesian model
+# into a draws data frame, where each row is one posterior draw and 
+# each column is one parameter or variable
+draws <- as_draws_df(fit_gerund) %>%
+  as_tibble() %>%
+  transmute(
+    role_T      = b_muroleexpected_mean_typ_person_z,
+    gerund_T    = b_mugerundmodifier_mean_typ_person_z,
+    diff_T      = role_T - gerund_T,
+    role_S      = b_muroleexpected_mean_typ_scene_z,
+    gerund_S    = b_mugerundmodifier_mean_typ_scene_z,
+    diff_S      = role_S - gerund_S,
+    role_both   = role_T + role_S,
+    gerund_both = gerund_T + gerund_S,
+    diff_both   = role_both - gerund_both
+  )
+
+pairwise_summary <- draws %>%
+  pivot_longer(everything(), names_to = "contrast", values_to = "val") %>%
+  group_by(contrast) %>%
+  summarise(
+    median   = median(val),
+    ci95_low = quantile(val, 0.025),
+    ci95_hi  = quantile(val, 0.975),
+    p_gt_0   = mean(val > 0),
+    .groups  = "drop"
+  ) %>%
+  mutate(contrast = factor(contrast, levels = contrast_order)) %>%
+  arrange(contrast)
+
+# 2. for notebook printout
+contrasts_display <- pairwise_summary %>%
+  mutate(
+    Contrast = recode(
+      as.character(contrast),
+      role_T      = "Target: Role noun",
+      gerund_T    = "Target: Gerund modifier",
+      diff_T      = "Target: Role - Gerund",
+      role_S      = "Scene: Role noun",
+      gerund_S    = "Scene: Gerund modifier",
+      diff_S      = "Scene: Role - Gerund",
+      role_both   = "Combined: Role noun (+1 SD each)",
+      gerund_both = "Combined: Gerund modifier (+1 SD each)",
+      diff_both   = "Combined: Role - Gerund (+1 SD each)"
+    ),
+    Median     = fmt2(median),
+    `95% CrI`  = sprintf("[%s, %s]", fmt2(ci95_low), fmt2(ci95_hi)),
+    `P(> 0)`   = fmt2(p_gt_0)
+  ) %>%
+  select(Contrast, Median, `95% CrI`, `P(> 0)`)
+
+print(knitr::kable(contrasts_display, align = c("l", "r", "c", "r")))
+
+# 3. build and save latex table
+contrasts_formatted <- pairwise_summary %>%
+  mutate(
+    label = recode(
+      as.character(contrast),
+      role_T      = "Role noun ($\\beta_{\\text{role},T}$)",
+      gerund_T    = "Gerund modifier ($\\beta_{\\text{gerund},T}$)",
+      diff_T      = "Role $-$ Gerund ($\\Delta_T$)",
+      role_S      = "Role noun ($\\beta_{\\text{role},S}$)",
+      gerund_S    = "Gerund modifier ($\\beta_{\\text{gerund},S}$)",
+      diff_S      = "Role $-$ Gerund ($\\Delta_S$)",
+      role_both   = "Role noun ($\\beta_{\\text{role},T} + \\beta_{\\text{role},S}$)",
+      gerund_both = "Gerund modifier ($\\beta_{\\text{gerund},T} + \\beta_{\\text{gerund},S}$)",
+      diff_both   = "Role $-$ Gerund ($\\Delta_{\\text{both}}$)"
+    ),
+    block = case_when(
+      as.character(contrast) %in% c("role_T", "gerund_T", "diff_T")          ~ "Target typicality",
+      as.character(contrast) %in% c("role_S", "gerund_S", "diff_S")          ~ "Scene typicality",
+      as.character(contrast) %in% c("role_both", "gerund_both", "diff_both") ~ "Combined typicality (+1 SD each)"
+    ),
+    row_str = sprintf(
+      "  %s & $%s$ & $[%s, %s]$ & $%s$ \\\\",
+      label,
+      fmt2(median),
+      fmt2(ci95_low),
+      fmt2(ci95_hi),
+      fmt2(p_gt_0)
+    )
+  )
+
+contrast_body <- unlist(lapply(seq_along(contrast_blocks), function(i) {
+  b <- contrast_blocks[i]
+  rows <- contrasts_formatted %>% filter(block == b) %>% pull(row_str)
+  out <- c(sprintf("  \\multicolumn{4}{l}{\\textit{%s}} \\\\", b), rows)
+  if (i < length(contrast_blocks)) out <- c(out, "  \\addlinespace")
+  out
+}))
+
+tab_contrasts_lines <- c(
+  "\\begin{table}[htbp]",
+  "\\centering",
+  "\\caption{Posterior medians (\\texttt{Median}), 95\\% credible intervals (\\texttt{95\\% CrI}), and posterior probabilities of being positive (\\texttt{P(> 0)}) for each typicality slope and between-category contrast (\\texttt{Contrast}) relative to \\emph{other} per $+1\\text{ SD}$ typicality shift.\\label{tab:typicality-contrasts}}",
+  "\\begin{tabular}{lccc}",
+  "\\toprule",
+  "Contrast & Median & 95\\% CrI & $P(> 0)$ \\\\",
+  "\\midrule",
+  contrast_body,
+  "\\bottomrule",
+  "\\end{tabular}",
+  "\\end{table}"
+)
+```
+```{r}
+ofile_c <- "results/tab_gerund_mod_typ_contrasts.tex"
+writeLines(tab_contrasts_lines, ofile_c)
+cat("\nSaved contrasts table to", ofile_c, "\n")
+```
+
+
+Testing specific ordering hypothesis:
+
+```{r}
+fmt1 <- function(x) sprintf("%.1f", x)
+fmt2 <- function(x) sprintf("%.2f", x)
+
+# 1. Compute order-restricted hypothesis tests: role > gerund > other (0)
+order_tests <- tibble(
+  hypothesis_plain = c(
+    "Target: role > gerund > other",
+    "Scene: role > gerund > other",
+    "Combined (T + S): role > gerund > other",
+    "Joint (T and S): role > gerund > other"
+  ),
+  hypothesis_tex = c(
+    "Target typicality ($\\beta_{\\text{role},T} > \\beta_{\\text{gerund},T} > 0$)",
+    "Scene typicality ($\\beta_{\\text{role},S} > \\beta_{\\text{gerund},S} > 0$)",
+    "Combined T + S ($\\beta_{\\text{role},T+S} > \\beta_{\\text{gerund},T+S} > 0$)",
+    "Joint across T and S simultaneously"
+  ),
+  post_prob = c(
+    mean(draws$role_T > draws$gerund_T & draws$gerund_T > 0),
+    mean(draws$role_S > draws$gerund_S & draws$gerund_S > 0),
+    mean(draws$role_both > draws$gerund_both & draws$gerund_both > 0),
+    mean(
+      draws$role_T > draws$gerund_T & draws$gerund_T > 0 &
+      draws$role_S > draws$gerund_S & draws$gerund_S > 0
+    )
+  ),
+  prior_prob = c(1 / 8, 1 / 8, 1 / 8, 1 / 64)
+) %>%
+  mutate(
+    BF_comp = (post_prob / (1 - post_prob)) / (prior_prob / (1 - prior_prob))
+  )
+
+# 2. for notebook printout
+hyp_display <- order_tests %>%
+  transmute(
+    Hypothesis   = hypothesis_plain,
+    `Prior P(H)` = fmt2(prior_prob),
+    `Post. P(H)` = fmt2(post_prob),
+    `BF_comp`    = fmt1(BF_comp)
+  )
+
+print(knitr::kable(hyp_display, align = c("l", "r", "r", "r")))
+```
+```{r}
+
+# 3. latex table
+hyp_rows <- order_tests %>%
+  mutate(
+    row_str = sprintf(
+      "  %s & $%s$ & $%s$ & $%s$ \\\\",
+      hypothesis_tex,
+      fmt2(prior_prob),
+      fmt2(post_prob),
+      fmt1(BF_comp)
+    )
+  ) %>%
+  pull(row_str)
+
+tab_hypotheses_lines <- c(
+  "\\begin{table}[htbp]",
+  "\\centering",
+  "\\caption{Prior probabilities (\\texttt{Prior P(H)}), posterior probabilities (\\texttt{Post. P(H)}), and Bayes factors against the complement hypothesis (\\texttt{BF\\_{H,$\\neg$H}}) for each order-restricted gradation hypothesis (\\texttt{Hypothesis}) under zero-centered $\\mathcal{N}(0, 1)$ slope priors.\\label{tab:typicality-hypotheses}}",
+  "\\begin{tabular}{lccc}",
+  "\\toprule",
+  "Hypothesis & Prior $P(H)$ & Post. $P(H)$ & $\\text{BF}_{H,\\neg H}$ \\\\",
+  "\\midrule",
+  hyp_rows,
+  "\\bottomrule",
+  "\\end{tabular}",
+  "\\end{table}"
+)
+
+ofile_h <- "results/tab_gerund_mod_typ_hypotheses.tex"
+writeLines(tab_hypotheses_lines, ofile_h)
+cat("\nSaved hypothesis table to", ofile_h, "\n")
+```
+
+
+
+
+# Relation between noun frequency and RE length
+
+As expected, higher frequency correlates with higher length.
+We first show raw data (multiple observations per noun).
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE, fig.width=10, fig.height=5}
+create_freq_scatterplot <- function(data, y_var, y_label, plot_title) {
+  # Calculate Pearson correlation coefficient
+  r_val <- cor(data$head_noun_freq, data[[y_var]], use = "complete.obs")
+  
+  ggplot(data, aes(x = head_noun_freq, y = .data[[y_var]])) +
+    geom_point(alpha = 0.4, color = "#2b5c8f") +
+    geom_smooth(method = "lm", color = "#c62828", se = TRUE) +
+    labs(
+      title = plot_title,
+      subtitle = sprintf("Pearson correlation coefficient r = %.2f", r_val),
+      x = "Head noun log-frequency",
+      y = y_label
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle = element_text(size = 10, hjust = 0.5, color = "gray30"),
+      axis.text = element_text(size = 9)
+    )
+}
+
+# 2. Build individual plots
+p_tokens <- create_freq_scatterplot(
+  data = df, 
+  y_var = "ntokens_answer", 
+  y_label = "RE length (tokens)", 
+  plot_title = "Token count by log-frequency"
+)
+
+p_chars <- create_freq_scatterplot(
+  data = df, 
+  y_var = "nchars_answer", 
+  y_label = "RE length (characters)", 
+  plot_title = "Character count by log-frequency"
+)
+
+# 3. Combine side by side using patchwork
+side_by_side_plot <- p_tokens + p_chars
+
+side_by_side_plot
+```
+
+And then we plot one observation per noun with its average answer length. We filter the data such that only nouns with at least 10 productions are kept (so we can compute a meaningful average).
+
+```{r}
+selected_words <- c(
+  "man", "girl", "woman", "kid", "doctor", "child", "judge",
+  "lawyer", "teacher", "guest", "assistant", "waiter",
+  "businessman", "surgeon", "backpacker", "diner",
+  "chef", "nun", "gladiator", "ballerina", "trumpeter", "cyclist"
+)
+
+aggregate_by_word <- function(data,
+                              word_col = "head_noun",
+                              role_col = "yes_no_rn",
+                              y_var,
+                              min_freq = 15) {
+  # Stats before aggregation
+  n_items_before <- nrow(data)
+  n_words_before <- length(unique(data[[word_col]]))
+  
+  message(sprintf("Before aggregation for '%s': %d datapoints, %d unique words", 
+                  y_var, n_items_before, n_words_before))
+  
+  # Aggregate and filter
+  agg_data <- data %>%
+    group_by(.data[[word_col]], head_noun_freq) %>%
+    summarise(
+      mean_y        = mean(.data[[y_var]], na.rm = TRUE),
+      n_occurrences = n(),
+      role_flag     = first(.data[[role_col]]),
+      .groups       = "drop"
+    ) %>%
+    filter(n_occurrences >= min_freq) %>%
+    mutate(
+      noun_type = factor(
+        ifelse(
+          role_flag %in% c(TRUE, 1, "1", "TRUE", "yes", "role_noun"),
+          "target role noun",
+          "other"
+        ),
+        levels = c("target role noun", "other")
+      )
+    ) %>%
+    select(-role_flag)
+  
+  # Stats after aggregation
+  n_items_after <- sum(agg_data$n_occurrences)
+  n_words_after <- nrow(agg_data)
+  
+  message(sprintf("After filtering (>= %d occurrences): %d items retained across %d unique words\n", 
+                  min_freq, n_items_after, n_words_after))
+  
+  return(agg_data)
+}
+
+# Process datasets
+min_occurrences <- 10
+agg_tokens <- aggregate_by_word(
+  data     = df, 
+  word_col = "head_noun", 
+  role_col = "yes_no_rn", 
+  y_var    = "ntokens_answer", 
+  min_freq = min_occurrences
+)
+
+agg_chars <- aggregate_by_word(
+  data     = df, 
+  word_col = "head_noun", 
+  role_col = "yes_no_rn", 
+  y_var    = "nchars_answer", 
+  min_freq = min_occurrences
+)
+```
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE, fig.width=10, fig.height=5}
+create_freq_scatterplot <- function(agg_data,
+                                    y_label,
+                                    plot_title,
+                                    word_col = "head_noun",
+                                    add_labels = selected_words,
+                                    label_step = 10,
+                                    min_freq = 15) {
+  # Calculate overall Pearson correlation coefficient across all aggregated words
+  r_val <- cor(agg_data$head_noun_freq, agg_data$mean_y, use = "complete.obs")
+  
+  # Filter agg_data for specific target words, or fall back to every nth ranked word
+  if (!is.null(add_labels)) {
+    label_data <- agg_data %>%
+      filter(.data[[word_col]] %in% add_labels)
+  } else {
+    label_data <- agg_data %>%
+      arrange(desc(head_noun_freq)) %>%
+      slice(seq(2, n(), by = label_step))
+  }
+  
+  ggplot(agg_data, aes(x = head_noun_freq, y = mean_y)) +
+    geom_point(aes(color = noun_type), alpha = 0.75, size = 2) +
+    geom_smooth(method = "lm", color = "gray25", se = TRUE) +
+    geom_text_repel(
+      data = label_data,
+      aes(label = .data[[word_col]]),
+      size = 12 / .pt,
+      color = "gray15",
+      point.padding = 0.25,
+      box.padding = 0.45,
+      force = 1,
+      segment.color = "gray60",
+      max.overlaps = Inf
+    ) +
+    scale_color_manual(
+      values = c("target role noun" = "#e66101", "other" = "#5e3c99"),
+      name = "Noun type"
+    ) +
+    labs(
+      title = plot_title,
+      subtitle = sprintf("Pearson r = %.2f (Averaged by word, n ≥ %d)", r_val, min_freq),
+      x = "Head noun log-frequency",
+      y = y_label
+    ) +
+    theme_minimal() +
+    theme(
+      plot.title = element_text(face = "bold", size = 12, hjust = 0.5),
+      plot.subtitle = element_text(size = 10, hjust = 0.5, color = "gray30"),
+      axis.text = element_text(size = 9),
+      legend.position = "bottom"
+    )
+}
+
+# Build individual plots
+p_tokens <- create_freq_scatterplot(
+  agg_data   = agg_tokens, 
+  y_label    = "Mean RE length (tokens)", 
+  plot_title = "Token count by log-frequency",
+  min_freq   = min_occurrences
+)
+
+p_chars <- create_freq_scatterplot(
+  agg_data   = agg_chars, 
+  y_label    = "Mean RE length (characters)", 
+  plot_title = "Character count by log-frequency",
+  min_freq   = min_occurrences
+)
+
+# Combine side by side with a shared bottom legend
+side_by_side_plot <- (p_tokens + p_chars) + 
+  plot_layout(guides = "collect") & 
+  theme(legend.position = "bottom")
+
+# Save as png before printing to avoid duplicate output windows
+ggsave(
+  filename = file.path(resultsfolder, "answer_length_by_freq.png"),
+  plot     = side_by_side_plot,
+  width    = 10,
+  height   = 5,
+  dpi      = 300,
+  bg       = "white"
+)
+
+side_by_side_plot
+```
+
+
+
+# Effect of gender
+
+We do not find an effect of gender on the likelihood of producing a role noun.
+
+```{r}
+modelfolder <- "models-main/" # gender model is in 'main' (same data, additional predictor)
+mdls_all <- load_model_list(modelfolder)
+
+model <- mdls_all[["gend_excluding_fam"]]
+message("Formula: ")
+model$formula
+```
+
+```{r}
+summarize_brms_model(
+  fit         = model,
+  tex_file    = file.path(resultsfolder, "tab_model_summary_gender_excluding_fam.tex"),
+  caption     = "Model with gender and all the other predictors but morphological family size: fixed-effects estimates and 95\\% credible intervals",
+  label       = "summary-gender-model",
+  term_labels = var_labels,
+  digits      = 2
+)
+```
+
+

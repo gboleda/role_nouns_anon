@@ -1,0 +1,605 @@
+head_noun	freq	alternative_for	corrected_alternative	comment
+man	1313	camper	0	
+woman	795	traveller	0	
+girl	324	preacher	0	
+lady	268	diner	0	
+person	231	camper	0	
+doctor	200	dancer	0	
+chef	160	trumpeter	0	
+player	156	trumpeter	[trumpeter, pianist, guitarist, violinist, golfer]	
+diver	146	golfer	0	
+runner	139	jogger	jogger	discretionary decision
+boy	127	teacher	0	
+one	117	traveller	0	
+interviewer	108	reporter	0	
+scientist	102	waiter	0	
+skateboarder	98	skater	skater	ok wiktionary
+priest	92	preacher	preacher	ok Merriam Webster
+guy	75	pianist	0	
+baby	69	driver	0	
+patient	67	smoker	0	
+ballerina	65	dancer	dancer	ok wiktionary
+musician	63	trumpeter	SPECIAL_CASE	discriminates in trumpeter00, trumpeter10, guitarist00, guitarist10, pianist00, pianist10, singer10, violinist00, violinist10
+child	58	driver	0	
+police	58	officer	officer	ok wiktionary
+pastor	55	preacher	preacher	ok Merriam Webster
+nun	53	boxer	0	
+server	52	waiter	waiter	ok wiktionary
+surgeon	51	guitarist	0	"I suggest leaving ""dentist"" out"
+tourist	51	traveller	traveller	ok Merriam Webster
+captain	47	sailor	sailor	"almost all of these are sailor11, where the sailor is acting as captain of the ship. ""Captain"" is a role noun, and it's the role being played in almost all of the ""sailor"" cases (sailor11)."
+superman	46	runner	0	
+warrior	46	gladiator	SPECIAL_CASE	I would accept this in all *except* 00 condition
+fighter	45	gladiator	boxer	"for ""gladiator"" does not discriminate in 00 condition; also, interesting to differentiate in ""role_different"" for 01 condition"
+florist	44	smoker	0	
+knight	42	gladiator	0	
+swimmer	41	diver	0	
+journalist	40	reporter	reporter	ok Merriam Webster
+biker	38	cyclist	cyclist	ok wiktionary
+skater	38	surfer	0	
+artist	35	painter	painter	ok wiktionary
+policeman	35	officer	officer	ok wiktionary
+waitress	35	waiter	waiter	
+customer	34	diner	0	
+singer	34	pianist	0	
+welder	34	florist	0	
+kid	33	plumber	0	
+waiter	33	officer	0	
+policewoman	32	officer	officer	ok wiktionary
+clown	31	welder	0	
+potter	30	sailor	0	interesting case to comment
+reader	30	traveller	0	interesting case to comment
+judge	28	skater	0	
+backpacker	25	hiker	hiker	ok Merriam Webster
+worker	25	cashier	0	
+rider	24	cyclist	0	interesting case to comment
+soldier	23	gladiator	0	
+climber	22	painter	0	
+guitarist	22	violinist	0	
+lawyer	22	skater	0	
+astronaut	20	violinist	0	
+assistant	19	cashier	0	
+athlete	19	runner	[runner, jogger]	discretionary decision
+driver	18	sailor	0	
+guest	18	diner	0	
+sandboarder	18	surfer	0	
+businessman	17	diner	0	
+pilot	16	officer	0	
+superhero	15	runner	0	
+clerk	14	cashier	0	
+cop	14	officer	officer	ok wiktionary
+cycler	14	cyclist	cyclist	ok wiktionary
+scubadiver	14	diver	diver	spellchecked
+superwoman	14	runner	0	
+camper	13	hiker	0	
+hat	13	camper	0	
+helmet	13	cyclist	0	
+seller	13	florist	0	
+student	13	teacher	0	
+traveller	13	hiker	0	
+trumpet	13	trumpeter	trumpeter	ok wiktionary
+drinker	12	camper	0	
+graduate	12	skater	0	
+hero	12	runner	0	
+holder	12	traveller	0	
+technician	12	jogger	0	
+jogger	11	runner	runner	discretionary decision
+painter	11	florist	0	
+sewer	11	knitter	0	
+toddler	11	driver	0	
+flowerist	10	florist	0	
+mechanic	10	welder	0	
+nurse	10	guitarist	0	
+vicar	10	preacher	0	
+violin	10	trumpeter	0	
+bicyclist	9	cyclist	cyclist	ok wiktionary
+crocheter	9	knitter	0	lack of world knowledge
+gardener	9	florist	0	
+hiker	9	camper	0	
+presenter	9	reporter	0	
+rockstar	9	guitarist	0	
+suit	9	diner	0	
+bag	8	hiker	0	
+cap	7	plumber	0	
+client	7	diner	0	
+engineer	7	welder	0	
+grandma	7	boxer	0	
+groom	7	camper	0	
+hygienist	7	dentist	0	6 of 7 are women!
+map	7	traveller	0	
+operator	7	cashier	SPECIAL_CASE	"4 ""till operator"", 2 ""checkout operator"", 1 ""operator""; I would accept all but ""operator"""
+rocker	7	guitarist	0	
+attendant	6	cashier	0	
+builder	6	plumber	0	
+fixer	6	plumber	0	
+golfer	6	painter	0	
+granny	6	boxer	0	
+hair	6	driver	0	
+instructor	6	jogger	teacher	ok wiktionary
+magician	6	driver	0	
+navigator	6	traveller	0	interesting case to comment
+spartan	6	gladiator	0	
+spiderman	6	runner	0	
+wearer	6	hiker	0	
+arranger	5	florist	0	flower arranger
+diving	5	surfer	0	
+employee	5	cashier	0	
+guitar	5	guitarist	0	
+keyboardist	5	pianist	pianist	ok Merriam Webster
+mask	5	diner	0	
+mother	5	traveller	0	
+robot	5	gladiator	0	
+snorkler	5	diver	0	
+speaker	5	preacher	0	
+surfer	5	golfer	0	
+trumpist	5	trumpeter	0	
+walker	5	hiker	0	
+bicycler	4	cyclist	cyclist	ok wiktionary
+boarder	4	surfer	skater	
+booker	4	diner	0	
+boss	4	diner	0	
+boxing	4	boxer	0	
+brunette	4	camper	0	
+chemist	4	jogger	0	
+clayer	4	sailor	0	
+cook	4	camper	0	
+designer	4	knitter	0	
+eater	4	diner	0	
+electrician	4	welder	0	
+female	4	diner	0	
+handyman	4	plumber	0	
+knitting	4	knitter	0	
+marathoner	4	runner	runner	ok Merriam Webster
+member	4	cashier	0	
+patron	4	diner	0	
+plumber	4	welder	0	
+priestess	4	preacher	preacher	
+saxophonist	4	trumpeter	0	
+scuba	4	diver	0	
+shipper	4	sailor	0	
+shirt	4	camper	0	
+star	4	singer	0	
+tech	4	jogger	0	
+trumpeteer	4	trumpeter	trumpeter	spellchecked
+SAILOR11-BAD	3	sailor	0	REMOVE
+actor	3	gladiator	0	
+backpack	3	hiker	0	
+baker	3	trumpeter	0	
+ballet	3	dancer	0	
+bartender	3	cashier	0	
+blonde	3	guitarist	0	
+botanist	3	florist	0	
+carrier	3	hiker	0	
+cashier	3	smoker	0	
+centurion	3	gladiator	0	
+explorer	3	camper	0	
+gentleman	3	camper	0	
+guard	3	gladiator	0	
+gymer	3	knitter	0	
+male	3	camper	0	
+marine	3	sailor	0	
+minister	3	preacher	preacher	ok Merriam Webster
+newscaster	3	reporter	0	
+performer	3	pianist	0	
+pianist	3	trumpeter	0	
+princess	3	diner	0	
+racer	3	cyclist	0	
+repairwoman	3	plumber	0	
+sailor	3	officer	0	
+shopkeeper	3	cashier	0	
+skateboard	3	skater	0	
+smoke	3	smoker	0	
+smoking	3	smoker	0	
+snowboarder	3	surfer	0	
+spider	3	runner	0	
+surfboarder	3	surfer	surfer	ok wiktionary
+swimming	3	swimmer	0	
+tailor	3	knitter	0	
+teller	3	cashier	0	
+trainer	3	knitter	0	
+viking	3	gladiator	0	
+violet	3	violinist	0	
+violinist	3	trumpeter	0	
+vocalist	3	singer	singer	ok wiktionary
+winner	3	skater	0	
+wrestler	3	boxer	0	
+adventurer	2	hiker	0	
+athelete	2	jogger	jogger	discretionary decision
+attendent	2	cashier	0	
+batman	2	runner	0	
+blower	2	trumpeter	0	
+butler	2	waiter	0	
+clay	2	sailor	0	
+clergyman	2	preacher	preacher	ok Merriam Webster
+cosplayer	2	runner	0	
+cricketer	2	golfer	0	
+crotcher	2	knitter	0	
+cycling	2	cyclist	0	
+dance	2	dancer	0	
+decorator	2	painter	0	
+driving	2	driver	0	
+expert	2	golfer	0	
+face	2	diner	0	
+farmer	2	florist	0	
+fisherman	2	golfer	0	
+friend	2	plumber	0	
+gamer	2	driver	0	
+gear	2	diver	0	
+geographer	2	traveller	0	
+goggles	2	diver	0	
+guide	2	traveller	0	
+guitar 	2	guitarist	0	
+head	2	jogger	0	
+individual	2	camper	0	
+infant	2	driver	0	
+interviewee	2	reporter	0	
+knitter	2	boxer	0	
+lifeguard	2	cyclist	0	
+load	2	hiker	0	
+main	2	diner	0	
+manager	2	singer	0	
+microphone	2	reporter	0	
+model	2	dancer	0	
+music	2	pianist	0	
+nerd	2	knitter	0	
+officer	2	knitter	0	
+packer	2	hiker	hiker	ok Merriam Webster (+spellcheck)
+pharmacist	2	waiter	0	
+piano	2	pianist	0	
+policeofficer	2	officer	officer	ok wiktionary
+pool	2	pianist	0	
+porter	2	sailor	0	
+putter	2	golfer	0	
+reverend	2	preacher	preacher	ok Merriam Webster
+sawyer	2	knitter	0	
+scanner	2	cashier	0	
+scater	2	skater	skater	spellchecked
+sewing	2	knitter	0	
+shopper	2	dentist	0	
+skating	2	skater	0	
+snorkeler	2	diver	0	
+supergirl	2	runner	0	
+surfing	2	surfer	0	
+swordswoman	2	gladiator	0	
+teacher	2	painter	0	
+tie	2	camper	0	
+trekker	2	hiker	hiker	ok wiktionary
+trombonist	2	trumpeter	0	
+trumpeter	2	violinist	0	
+trumpetist	2	trumpeter	trumpeter	ok wiktionary
+visitor	2	traveller	0	
+weirdo	2	dancer	0	
+welding	2	welder	0	
+wielder	2	welder	welder	spellchecked
+actress	1	gladiator	0	
+adventurist	1	camper	0	
+afro	1	painter	0	
+agent	1	traveller	0	
+aladdin	1	driver	0	
+alidin	1	driver	0	
+alien	1	gladiator	0	
+alpha	1	gladiator	0	
+anchor	1	reporter	0	
+anomaly	1	knitter	0	
+anstronaut	1	violinist	0	
+apron	1	florist	0	
+arm	1	swimmer	0	
+art	1	painter	0	
+artisan	1	welder	0	
+assistance	1	sailor	0	
+attendance	1	jogger	0	
+backbag	1	hiker	0	
+ballerinarist	1	dancer	0	
+ballorina	1	dancer	dancer	ok wiktionary
+balorate	1	dancer	0	
+bangalore	1	welder	0	
+bellerina	1	dancer	dancer	ok wiktionary
+betman	1	runner	0	
+bicyller	1	cyclist	cyclist	ok wiktionary
+black	1	trumpeter	0	
+blacksmith	1	welder	0	
+blogger	1	reporter	0	
+blue	1	swimmer	0	
+boader	1	skater	0	
+boat	1	skater	0	
+bodybuilder	1	knitter	0	
+boiler	1	welder	0	
+book	1	preacher	0	
+bot	1	teacher	0	
+bout	1	teacher	0	
+box	1	boxer	0	
+boxingman	1	boxer	0	recheck criterion in paper - boxingman isn't in the dictionary and doesn't seem like a likely coined compound to me
+broadcaster	1	reporter	reporter	ok Merriam Webster
+brother	1	traveller	0	
+bubble	1	cashier	0	
+buble	1	singer	0	
+buisnessman	1	diver	0	
+bulber	1	plumber	0	
+bullet	1	dancer	0	
+buss	1	hiker	0	
+buyer	1	florist	0	
+bycicler	1	cyclist	cyclist	ok wiktionary
+camping	1	camper	0	
+captian	1	sailor	sailor	"comes out as ""role_different"", while ""captain"" is ""other"" - if ""captain"" is accepted, then I would treat this one on the same criterion"
+carpenter	1	plumber	0	
+carpet	1	driver	0	
+cartographer	1	traveller	0	
+cashior	1	cashier	cashier	spellchecked
+cellist	1	violinist	0	
+ceo	1	diner	0	
+ceramicist	1	sailor	0	
+ceramist	1	sailor	0	
+chaplain	1	preacher	preacher	ok Merriam Webster
+checker	1	cashier	0	
+checkout	1	cashier	0	
+chef_and_hiker	1	camper	0	
+chick	1	singer	0	
+chid	1	driver	0	
+chief	1	hiker	0	
+choreographer	1	dancer	0	
+civilian	1	hiker	0	
+cleric	1	preacher	preacher	ok Merriam Webster
+clothe	1	sailor	0	
+club	1	golfer	0	
+commentator	1	reporter	0	
+constructor	1	welder	0	
+cooker	1	camper	0	
+costume	1	runner	0	
+costumer	1	diner	0	
+crawler	1	swimmer	swimmer	ok wiktionary
+crew	1	sailor	0	
+crocher	1	knitter	0	lack of world knowledge
+crotcheter	1	knitter	0	
+curly	1	painter	0	
+dad	1	plumber	0	
+dancer	1	diver	0	
+dentist	1	guitarist	0	
+director	1	preacher	0	
+dreamer	1	driver	0	
+drentist	1	dentist	dentist	spellchecked
+dress	1	swimmer	0	
+driller	1	welder	0	
+drivrt	1	sailor	0	
+drummer	1	singer	0	
+dude	1	camper	0	
+electric	1	welder	0	
+eletrician	1	welder	0	
+entertainer	1	reporter	0	
+enthusiast	1	diner	0	
+exercising	1	jogger	0	
+experiment	1	diner	0	
+experimenter	1	waiter	0	
+fabricator	1	florist	0	
+fan	1	runner	0	
+father	1	plumber	0	
+fiddler	1	violinist	violinist	ok wiktionary
+fire	1	camper	0	
+fisher	1	golfer	0	
+floater	1	driver	0	
+floirist	1	florist	florist	spellchecked
+flower	1	florist	0	
+flowerboy	1	florist	0	
+flowering	1	florist	0	
+fluter	1	trumpeter	0	
+flutist	1	trumpeter	0	
+font	1	driver	0	
+footballer	1	violinist	0	
+fox	1	welder	0	
+frogman	1	diver	diver	ok wiktionary
+gal	1	preacher	0	
+gamranger	1	hiker	0	
+generalist	1	reporter	0	
+genius	1	teacher	0	
+ghallior	1	gladiator	0	
+giatonist	1	violinist	0	
+girlfriend	1	diner	0	
+glass	1	teacher	0	
+glasses	1	boxer	0	
+glider	1	driver	0	
+goer	1	knitter	0	
+goldsmith	1	florist	0	
+golf	1	golfer	0	
+golfing	1	golfer	0	
+golfist	1	golfer	0	
+gown	1	traveller	0	
+graduatee	1	skater	0	
+gran	1	boxer	0	
+grinder	1	welder	0	
+guatrist	1	guitarist	guitarist	spellchecked
+guiter	1	violinist	0	
+gym	1	knitter	0	
+gymnast	1	dancer	0	
+heisman	1	sailor	0	
+helmsman	1	sailor	sailor	ok wiktionary
+hobbyist	1	knitter	0	
+holiday	1	traveller	0	
+homeless	1	traveller	0	
+hood	1	welder	0	
+hunter	1	hiker	0	
+husband	1	driver	0	
+instructer	1	knitter	0	
+interpreter	1	trumpeter	0	
+ironman	1	gladiator	0	
+item	1	cashier	0	
+jazz	1	trumpeter	0	
+jock	1	jogger	0	
+jocker	1	jogger	jogger	spellchecked
+jogging	1	jogger	0	
+jounalist	1	reporter	reporter	ok Merriam Webster
+journast	1	reporter	0	
+jury	1	skater	0	
+keyboard	1	pianist	0	
+kickboxer	1	boxer	0	
+kinner	1	knitter	0	
+knite	1	gladiator	0	
+knottler	1	knitter	0	
+lab	1	waiter	0	
+laboratist	1	waiter	0	
+laboratorist	1	waiter	0	
+labworker	1	waiter	0	
+laddy	1	florist	0	
+laywer	1	preacher	0	
+learner	1	teacher	0	
+leclerc	1	dentist	0	
+lecturer	1	teacher	teacher	ok Merriam Webster
+legend	1	skater	0	
+lover	1	traveller	0	
+madam	1	diner	0	
+mafia	1	hiker	0	
+maiden	1	gladiator	0	
+maker	1	florist	0	
+makeup	1	diner	0	
+mam	1	diner	0	
+marching	1	trumpeter	0	
+margastrate	1	skater	0	
+marker	1	welder	0	
+medalist	1	skater	0	
+mistress	1	diner	0	
+mormen	1	preacher	0	
+moutaineer	1	painter	0	
+muscian	1	violinist	0	
+mya	1	trumpeter	0	
+nanny	1	boxer	0	
+naun	1	preacher	0	
+newser	1	reporter	0	
+newsreader	1	traveller	0	
+number	1	plumber	0	
+occupant	1	camper	0	
+opthamologist	1	dentist	0	
+optometrist	1	dentist	0	
+organist	1	violinist	0	
+orthodontist	1	dentist	dentist	ok wiktionary
+outfit	1	runner	0	
+outsider	1	hiker	0	
+overalls	1	driver	0	
+owner	1	smoker	0	
+pack	1	hiker	0	
+paddleboarder	1	surfer	0	
+painist	1	pianist	pianist	spellchecked
+paint	1	painter	0	
+paitent	1	smoker	0	
+paitient	1	smoker	0	
+panter	1	painter	painter	spellchecked
+parachuter	1	hiker	0	
+pedestrian	1	hiker	0	
+physician	1	jogger	0	
+picker	1	waiter	0	
+pig	1	officer	0	
+pioneer	1	trumpeter	0	
+planter	1	florist	0	
+pluger	1	welder	0	
+plumbing	1	plumber	0	
+plute	1	trumpeter	0	
+pointer	1	teacher	0	
+policer	1	officer	0	
+policewaiter	1	officer	0	
+poser	1	dancer	0	
+poster	1	preacher	0	
+pot	1	smoker	0	
+pplayer	1	trumpeter	0	
+preist	1	preacher	preacher	ok Merriam Webster
+priestest	1	preacher	0	
+prodigy	1	violinist	0	
+pstor	1	preacher	preacher	ok Merriam Webster
+puncher	1	boxer	0	
+pupil	1	teacher	0	
+racecardriver	1	dentist	0	
+reading	1	traveller	0	
+receptionist	1	cashier	0	
+ride	1	cyclist	0	
+rockclimber	1	painter	0	
+roman	1	gladiator	0	
+running	1	runner	0	
+saleslady	1	cashier	0	
+salesman	1	cashier	0	
+salesperson	1	cashier	0	
+sandboader	1	surfer	0	
+sandskate	1	surfer	0	
+sandsurfer	1	surfer	0	
+saw	1	welder	0	
+saxaphonist	1	trumpeter	0	
+saxophone	1	trumpeter	0	
+scator	1	skater	skater	spellchecked
+sceintist	1	jogger	0	
+science	1	waiter	0	
+sciencist	1	waiter	0	
+scuber	1	golfer	0	
+sculpture	1	sailor	0	
+scupper	1	welder	0	
+seadiver	1	diver	diver	discretionary decision
+seafarer	1	sailor	sailor	ok wiktionary
+seaman	1	sailor	sailor	
+sewist	1	knitter	0	
+sheep	1	sailor	0	
+ship	1	sailor	0	
+shipmate	1	sailor	sailor	
+shipment	1	sailor	0	
+shoe	1	jogger	0	
+shopworker	1	cashier	0	
+showing	1	knitter	0	
+simmer	1	swimmer	swimmer	spellchecked
+singing	1	singer	0	
+sink	1	plumber	0	
+sinker	1	diver	0	
+sitter	1	camper	0	interesting example
+skateboader	1	skater	skater	spellchecked
+skateboarter	1	skater	skater	spellchecked
+skateborder	1	skater	skater	spellchecked
+skier	1	surfer	0	
+skybox	1	skater	0	
+skyer	1	golfer	0	
+sleeper	1	traveller	0	
+slider	1	surfer	0	
+snorkeller	1	diver	0	lack of world knowledge
+sofa	1	surfer	0	
+soloist	1	singer	0	
+sparks	1	welder	0	
+squatter	1	camper	0	
+stalker	1	hiker	0	interesting example
+statue	1	preacher	0	
+stewardess	1	sailor	0	
+storekeeper	1	cashier	0	
+stuntwoman	1	hiker	0	
+summer	1	swimmer	0	
+surveyor	1	traveller	0	
+sweater	1	surfer	0	
+swimsuit	1	pianist	0	
+swinger	1	golfer	0	
+teamplayer	1	swimmer	0	
+temper	1	trumpeter	0	
+tenant	1	plumber	0	
+tender	1	florist	0	
+tennis	1	golfer	0	
+thinker	1	smoker	0	
+tiumpet	1	trumpeter	0	
+top	1	smoker	0	
+torque	1	camper	0	
+touris	1	traveller	0	
+trainee	1	boxer	0	
+tray	1	waiter	0	
+trickster	1	skater	0	
+trombone	1	trumpeter	0	
+trumpanist	1	trumpeter	0	
+trumpetor	1	trumpeter	trumpeter	spellchecked
+tutor	1	teacher	teacher	
+tuxedo	1	camper	0	
+user	1	swimmer	0	
+vapour	1	smoker	0	
+vendor	1	cashier	0	
+vianolist	1	trumpeter	0	
+vicker	1	preacher	0	
+victim	1	swimmer	0	
+violetist	1	violinist	0	
+violina	1	trumpeter	0	
+violiner	1	trumpeter	0	
+violinst	1	trumpeter	0	
+vistor	1	traveller	0	
+waiteress	1	waiter	waiter	
+wakeskater	1	surfer	0	
+war	1	gladiator	0	
+weave	1	preacher	0	
+wedder	1	welder	0	
+welderer	1	welder	0	
+wheel	1	driver	0	
+wheeler	1	sailor	0	
+worshiper	1	preacher	0	

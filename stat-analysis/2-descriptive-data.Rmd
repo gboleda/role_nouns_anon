@@ -1,0 +1,640 @@
+---
+title: "Role noun project: descriptive data"
+date: "`r Sys.Date()`"
+output:
+  rmdformats::robobook:
+    df_print: paged
+    code_folding: hide
+    highlight: tango # haven't tried: monokai # don't like: kate, rstudio
+    lightbox: true
+    gallery: true
+    use_bookdown: true
+---
+
+# Load packages and data; recode data
+
+```{r setup, include=FALSE}
+rm(list=ls()) # start clean
+
+# source external R script which loads required libraries 
+# and defines helper functions
+source("aux_functions.R")
+
+# global chunk options
+knitr::opts_chunk$set(
+  echo = TRUE,          # Show R code in output
+  warning = FALSE,       # Hide package/function warnings
+  fig.align = "center"   # Center all plots
+)
+
+# Set global plotting theme for consistency
+theme_set(theme_minimal())
+```
+
+```{r}
+# download + load SUBTLEX-US (for frequency info)
+url <- "https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexus/subtlexus2.zip"
+zip_file <- file.path(".", "subtlexus2.zip")
+# download the zip file (mode = "wb" ensures correct binary transfer)
+download.file(url, destfile = zip_file, mode = "wb")
+unzip(zip_file, exdir = ".") # exdir: directory where to extract file
+freqfile <- "SUBTLEXus74286wordstextversion.txt"
+df_freq <- read.csv(file=freqfile, sep="\t")
+# remove downloaded files to clean up
+file.remove(zip_file, freqfile)
+```
+
+Set folders, load data, recode as needed:
+```{r}
+datafolder <- "../data/"
+resultsfolder <- "results/"
+if (!dir.exists(resultsfolder)) {
+  dir.create(resultsfolder)
+}
+ifile <- file.path(datafolder, "responses-to-analyze.csv")
+df <- read.csv(file=ifile)
+
+df <- df %>%
+  mutate(
+    yes_no_rn = factor(is_role_noun, levels = c(1, 0), labels = c("yes", "no"))
+    )
+
+# sprintf("%02d", ...) formats as a number with at least 2 digits, padding with 0s
+df$condition <- sprintf("%02d", as.numeric(df$condition))
+# set custom factor ordering for plots
+my_custom_order <- c("00", "01", "10", "11")
+df$condition <- factor(df$condition, levels = my_custom_order)
+```
+
+# Dataset: overview
+
+Columns response dataframe:
+```{r}
+#message("columns:")
+colnames(df)
+```
+Sample rows:
+
+```{r}
+set.seed(29)
+df %>% slice_sample(n = 6)
+```
+
+Basic data:
+
+```{r overview-counts}
+overview_tbl <- tibble(
+  metric = c(
+    "Total trials (rows)",
+    "Unique participants",
+    "Unique target role nouns (expected_noun)",
+    "Unique target images (image_id)",
+    "Unique head nouns produced (head_noun)",
+    "Experimental lists"
+  ),
+  count = c(
+    nrow(df),
+    n_distinct(df$participant),
+    n_distinct(df$expected_noun),
+    n_distinct(df$image_id),
+    n_distinct(df$head_noun),
+    n_distinct(df$list)
+  )
+)
+
+kable(overview_tbl, format.args = list(big.mark = ","))
+```
+# Response distribution
+
+## By type
+
+Head noun type:
+```{r head-noun-type}
+# 1. head_noun_type breakdown
+hnt_tbl <- df %>%
+  count(head_noun_type, name = "n") %>%
+  mutate(
+    perc = percent(n / sum(n), accuracy = 0.1)
+  ) %>%
+  arrange(desc(n))
+
+kable(hnt_tbl, caption = "Distribution of head_noun_type", format.args = list(big.mark = ","))
+
+```
+Response type:
+
+```{r response-type}
+
+# 2. response_type breakdown (including gerund modifiers)
+rt_tbl <- df %>%
+  count(response_type, name = "n") %>%
+  mutate(
+    perc = percent(n / sum(n), accuracy = 0.1)
+  ) %>%
+  arrange(desc(n))
+
+kable(rt_tbl, caption = "Distribution of response_type", format.args = list(big.mark = ","))
+
+```
+
+Use of role noun:
+```{r}
+n_rn_strict <- sum(df$is_role_noun == 1, na.rm = TRUE)
+n_rn_with_alt <- sum((df$is_role_noun == 1 | df$is_alt_noun), na.rm = TRUE)
+n_alt <- sum(df$is_alt_noun == 1, na.rm = TRUE)
+
+# 3. Binary role-noun indicators
+bin_tbl <- tibble(
+  indicator = c("is_role_noun (strict)", "is_rn_alt (expected + alternative)", "only alternative rns"),
+  n_yes     = c(n_rn_strict, n_rn_with_alt, n_alt),
+  n_total   = nrow(df),
+  rate      = percent(n_yes / n_total, accuracy = 0.1)
+)
+
+kable(bin_tbl, caption = "Binary role noun production rates", format.args = list(big.mark = ","))
+```
+
+## By condition
+
+```{r response-by-cond, fig.width=6.5, fig.height=4.5}
+# 1. Compute summary table once (renamed from rt_cond_gender)
+rt_cond <- df %>%
+  count(condition, response_type) %>%
+  group_by(condition) %>%
+  mutate(
+    prop = n / sum(n),
+    pct  = scales::percent(prop, accuracy = 0.1)
+  ) %>%
+  ungroup()
+
+# 2. Use rt_cond for the stacked bar plot
+p_rt_cond <- ggplot(rt_cond, aes(x = factor(condition), y = prop, fill = response_type)) +
+  geom_col(position = "fill", width = 0.55, alpha = 0.9) +
+  geom_text(
+    aes(label = ifelse(prop >= 0.04, pct, "")),
+    position = position_fill(vjust = 0.5),
+    color = "white",
+    fontface = "bold",
+    size = 3.5
+  ) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    title = "Response type distribution by condition",
+    x     = "Condition",
+    y     = "Percentage",
+    fill  = "Response type"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title         = element_text(face = "bold", hjust = 0.5),
+    legend.position    = "top",
+    panel.grid.major.x = element_blank()
+  )
+
+p_rt_cond
+```
+
+## Crossing response with typicality
+
+```{r}
+
+make_role_typ_plot <- function(data, x_var, panel_title, show_y_title = TRUE, bins = NULL) {
+  df_clean <- data %>%
+    filter(!is.na(.data[[x_var]]), !is.na(is_role_noun))
+
+  if (!is.null(bins)) {
+    df_clean <- df_clean %>%
+      mutate(typ_x = cut(.data[[x_var]], breaks = bins, include.lowest = TRUE))
+  } else {
+    df_clean <- df_clean %>%
+      mutate(typ_x = .data[[x_var]])
+  }
+
+  plot_df <- df_clean %>%
+    group_by(typ_x) %>%
+    summarise(
+      prop_role_noun = mean(is_role_noun, na.rm = TRUE),
+      n              = n(),
+      .groups        = "drop"
+    )
+
+  p <- ggplot(plot_df, aes(x = typ_x, y = prop_role_noun)) +
+    geom_point(
+      color = "#e66101",
+      alpha = 0.8
+    )
+
+  if (is.numeric(plot_df$typ_x)) {
+    p <- p +
+      geom_smooth(
+        method    = "lm",
+        se        = TRUE,
+        color     = "#5e3c99",
+        fill      = "#5e3c99",
+        alpha     = 0.15,
+        linewidth = 0.7
+      )
+  }
+
+  p +
+    scale_size_continuous(range = c(1.5, 4.5), guide = "none") +
+    scale_y_continuous(limits = c(0, 1), labels = scales::label_number(accuracy = 0.1)) +
+    labs(
+      title = panel_title,
+      x     = "Typicality score",
+      y     = if (show_y_title) "Proportion of role noun use" else NULL
+    ) +
+    theme_minimal(base_size = 10) +
+    theme(
+      aspect.ratio       = 1,
+      plot.title         = element_text(face = "bold", size = 10.5, hjust = 0.5),
+      axis.title         = element_text(size = 10, color = "black"),
+      axis.text          = element_text(size = 9.5, color = "black"),
+      legend.position    = "none",
+      panel.grid.minor   = element_blank(),
+      plot.margin        = margin(t = 6, r = 8, b = 6, l = 6)
+    )
+}
+
+p_role_typ_person <- make_role_typ_plot(
+  data         = df,
+  x_var        = "mean_typ_person",
+  panel_title  = "Person typicality",
+  show_y_title = TRUE
+)
+
+p_role_typ_scene <- make_role_typ_plot(
+  data         = df,
+  x_var        = "mean_typ_scene",
+  panel_title  = "Scene typicality",
+  show_y_title = FALSE
+)
+
+p_role_typ <- (p_role_typ_person + p_role_typ_scene) +
+  plot_layout(widths = c(1, 1))
+
+p_role_typ
+
+ggsave("results/typicality_by_proportion_rn.png", plot = p_role_typ, width = 6.3, height = 3.1, dpi = 300, bg = "white")
+```
+
+
+## Most frequently produced nouns
+
+```{r top-head-nouns}
+top_all <- df %>%
+  count(head_noun, sort = TRUE) %>%
+  slice_head(n = 15) %>%
+  mutate(pct = percent(n / nrow(df), accuracy = 0.1))
+
+kable(top_all, caption = "Top 15 head nouns overall", format.args = list(big.mark = ","))
+```
+
+
+```{r}
+top_other <- df %>%
+  filter(response_type == "other") %>%
+  count(head_noun, sort = TRUE) %>%
+  slice_head(n = 15) %>%
+  mutate(pct_within_other = percent(n / sum(df$response_type == "other"), accuracy = 0.1))
+
+kable(top_other, caption = "Top 15 head nouns within 'other' responses", format.args = list(big.mark = ","))
+```
+
+```{r}
+top_freq <- df %>%
+  filter(!is.na(head_noun_lfreq_z)) %>%
+  group_by(head_noun) %>%
+  summarise(
+    n = n(),
+    head_noun_lfreq_z = first(head_noun_lfreq_z),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(head_noun_lfreq_z)) %>%
+  slice_head(n = 9) %>%
+  mutate(pct = percent(n / nrow(df), accuracy = 0.1)) %>%
+  mutate(head_noun_lfreq_z = round(head_noun_lfreq_z, digits = 2))
+
+kable(top_freq, caption = "Most (corpus-based) frequent head nouns", format.args = list(big.mark = ","))
+```
+# Expected role noun: use and relation to frequency
+
+```{r}
+# recode data + add necessary data for the graphs below
+df <-  df %>%
+  left_join(
+    df_freq %>% select(Word, head_noun_freq = Lg10WF),
+    by = c("head_noun" = "Word")
+  )  
+
+# aggregate data to the noun level (N = 35)
+df_noun_summary <- df %>%
+  group_by(expected_noun) %>%
+  summarize(
+    target_prop = mean(is_role_noun, na.rm = TRUE),
+    # Takes the single constant frequency value for each noun
+    log_freq = first(rn_log_freq_z),
+    .groups = "drop"
+  )
+```
+
+Overall proportion of role noun use per noun. We expect the proportion to vary a.o. with stimulus characteristics.
+```{r}
+
+# Overall "general distribution" summary
+df_general <- df %>%
+  count(yes_no_rn) %>%
+  mutate(
+    noun_label = "general distribution",
+    prop = n / sum(n)
+  )
+
+# Individual noun summaries
+df_nouns <- df %>%
+  filter(expected_noun %in% df_noun_summary$expected_noun) %>%
+  count(expected_noun, yes_no_rn) %>%
+  group_by(expected_noun) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup() %>%
+  rename(noun_label = expected_noun)
+
+# Sort nouns by percentage of positive responses (descending)
+sorted_noun_levels <- df_nouns %>%
+  filter(yes_no_rn == "yes") %>%
+  arrange(desc(prop)) %>%
+  pull(noun_label)
+
+# "general distribution" as the first factor level, followed by sorted nouns
+all_levels <- c("general distribution", sorted_noun_levels)
+
+df_plot <- bind_rows(df_general, df_nouns) %>%
+  mutate(
+    noun_label   = factor(noun_label, levels = all_levels)
+  )
+
+# 5. Build consolidated single-panel bar plot
+p_distribution <- ggplot(df_plot, aes(x = noun_label, y = prop, fill = yes_no_rn)) +
+  geom_col(position = "fill", width = 0.7, alpha = 0.9) +
+  scale_y_continuous(labels = percent_format(), limits = c(0, 1), expand = c(0, 0)) +
+  scale_fill_manual(
+    name = "Role noun",
+    values = c("yes" = "#2e7d32", "no" = "#c62828")
+  ) +
+  labs(
+    #title = "Role Noun Response Rate: General vs. Per Noun",
+    x = NULL,
+    y = "percentage"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    plot.title = element_text(face = "bold", size = 13),
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1, size = 9),
+    axis.text.y = element_text(size = 9),
+    panel.grid.major.x = element_blank()
+  )
+
+p_distribution
+
+```
+
+We find no clear relation between the (log) frequency of the experimental nouns and their overall use by the subjects:
+
+```{r}
+my_cor <- cor(df_noun_summary$log_freq, df_noun_summary$target_prop, use = "complete.obs")
+
+ggplot(df_noun_summary, aes(x = log_freq, y = target_prop)) +
+  geom_point(size = 3, color = "#2B5C8F") +
+  geom_smooth(method = "lm", color = "firebrick", fill = "pink", alpha = 0.3) +
+  geom_text_repel(aes(label = expected_noun), max.overlaps = 15, size = 3.5) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Raw role noun use proportion vs. frequency",
+    subtitle = paste0("N = 35 Nouns | Pearson r = ", sprintf("%.2f", my_cor)),
+    x = "Log frequency (z-scored)",
+    y = "Target naming proportion"
+  ) +
+  theme(
+    plot.title = element_text(face = "bold", size = 13),
+    axis.title = element_text(face = "bold")
+  )
+```
+
+# Typicality distribution
+
+Average typicality scores by subjects, compared to the initial conditions we designed the stimuli for.
+
+```{r fig.width = 10, fig.height = 4}
+p_target <- boxplot_typicality(df, "target", show_y_title = TRUE)
+p_scene  <- boxplot_typicality(df, "scene", show_y_title = FALSE)
+
+myplot <- p_target + p_scene
+plotpath <- "results/typicality_by_condition_target_scene.png"
+ggsave(plotpath, plot = myplot, width = 8.5, height = 4.2, dpi = 300)
+message("\nSaved plot ", plotpath)
+```
+```{r}
+myplot
+```
+
+```{r}
+# check person outliers
+
+# Coded target person as atypical, subjects find quite typical:
+#cat("\n--- Outliers: Coded atypical person, rated typical (>4) ---\n")
+#print(df %>% filter(condition == "00") %>% filter(mean_typ_person > 4))
+
+# Coded target person as typical, subjects find quite atypical:
+#cat("\n--- Outliers: Coded typical person, rated atypical (<3) ---\n")
+#print(df %>% filter(condition == "10") %>% filter(mean_typ_person < 3))
+```
+
+# Rank distributions
+
+Of frequency and morphological size, to put our experimental items in the context of the general lexicon.
+
+```{r}
+# Helper to tag experimental items vs. other nouns
+add_word_group <- function(data, target_words, word_col = "Word") {
+  if (!word_col %in% names(data)) {
+    alt_col <- intersect(c("Word", "word", "head_noun", "noun"), names(data))
+    if (length(alt_col) == 0) {
+      stop("Word column not found. Please specify `word_col` explicitly.")
+    }
+    word_col <- alt_col[1]
+  }
+  
+  data %>%
+    mutate(
+      Group = if_else(
+        tolower(.data[[word_col]]) %in% tolower(target_words),
+        "exp items",
+        "other nouns"
+      )
+    )
+}
+
+# Load database with frequency and family size information
+lex_file <- file.path(datafolder, "freq_family_size_person_nouns.csv")
+df_lex   <- read.csv(file = lex_file)
+
+# Add Group column to both datasets
+target_words <- unique(as.character(df$expected_noun))
+df_freq_plot <- add_word_group(df_freq, target_words)
+df_lex_plot  <- add_word_group(df_lex, target_words)
+```
+
+```{r fig.width=15, fig.height=5}
+# Helper function to plot the rank-frequency/size curve of a full lexicon
+# with experimental target items highlighted on top.
+#
+# Arguments:
+#   data        - Data frame containing the full lexicon + experimental items
+#   y_var       - String name of the numeric column to plot on the y-axis
+#   y_label     - String label for the y-axis
+#   panel_title - String title centered above the individual panel
+#   group_col   - String name of the column distinguishing "exp items" from the rest
+#   log_y       - Logical; if TRUE, applies a base-10 log scale to the y-axis
+plot_rank_distribution <- function(data,
+                                   y_var,
+                                   y_label,
+                                   panel_title,
+                                   group_col = "Group",
+                                   log_y = FALSE) {
+  
+  # 1. Rank across the ENTIRE lexicon (Rank 1 = highest value), keeping Group membership.
+  #    Using .data[[y_var]] allows tidyverse to look up a column by string name.
+  df_rank <- data %>%
+    filter(!is.na(.data[[y_var]])) %>%
+    arrange(desc(.data[[y_var]])) %>%
+    mutate(Rank = row_number())
+  
+  # Create a compact number formatter (1 -> "1", 1000 -> "1K", 10000 -> "10K")
+  # with accuracy = 1 to avoid trailing decimals (e.g., "1.0K") so labels stay compact.
+  compact_labels <- scales::label_number(
+    scale_cut = scales::cut_short_scale(),
+    accuracy  = 1
+  )
+
+  # 2. Build the ggplot object: continuous gray lexicon curve + red points for target items
+  p <- ggplot(df_rank, aes(x = Rank, y = .data[[y_var]])) +
+    # Background curve representing all words in the reference lexicon;
+    # mapping color inside aes() registers it in the shared legend.
+    geom_line(aes(color = "General lexicon"), linewidth = 0.7) +
+    # Overlay points only for the subset of experimental items
+    geom_point(
+      data  = filter(df_rank, .data[[group_col]] == "exp items"),
+      aes(color = "Experimental items"),
+      size  = 1,
+      alpha = 0.85
+    ) +
+    # Fix exact colors and enforce legend display order
+    scale_color_manual(
+      values = c("General lexicon" = "gray70", "Experimental items" = "firebrick"),
+      breaks = c("General lexicon", "Experimental items")
+    ) +
+    # Customize legend symbols so "General lexicon" shows only a line (no dot)
+    # and "Experimental items" shows only a dot (no line)
+    guides(
+      color = guide_legend(
+        override.aes = list(
+          linetype = c(1, 0),
+          shape    = c(NA, 16),
+          size     = c(0.8, 2)
+        )
+      )
+    ) +
+    labs(
+      title = panel_title,
+      x     = "Rank",
+      y     = y_label,
+      color = NULL # Remove redundant legend title
+    ) +
+    # Log-transform the x-axis (Zipfian rank distribution) and force explicit powers of 10
+    # (1, 10, 100, 1K, 10K, etc.); ggplot2 automatically drops breaks beyond max(Rank)
+    scale_x_log10(
+      breaks = 10^(0:6),
+      labels = compact_labels
+    ) +
+    # Base size 10 pt matches Glossa Psycholinguistics caption/body size when exported at 6.3 in
+    theme_minimal(base_size = 10) +
+    theme(
+      plot.title       = element_text(face = "bold", size = 10.5, hjust = 0.5),
+      axis.title       = element_text(size = 9, color = "black"),
+      #axis.text        = element_text(size = 8, color = "black"), # Overrides theme_minimal's 0.8x shrink
+      legend.text      = element_text(size = 0, color = "black"),
+      panel.grid.minor = element_blank(), # Remove minor gridlines for cleaner log-scale look
+      plot.margin      = margin(t = 4, r = 6, b = 4, l = 6) # Tight padding between adjacent panels
+    )
+  
+  # 3. Apply either a logarithmic or linear scale to the y-axis
+  if (log_y) {
+    p <- p + scale_y_log10(breaks = scales::breaks_log(n = 4), labels = compact_labels)
+  } else {
+    p <- p + scale_y_continuous(n.breaks = 5, labels = compact_labels)
+  }
+  
+  return(p)
+}
+
+# --- Generate the three individual panels ---
+
+# 1. Word frequency (SUBTLEX-US log10 word frequency)
+p_freq <- plot_rank_distribution(
+  data        = df_freq_plot,
+  y_var       = "Lg10WF",
+  y_label     = "Log10 word frequency",
+  panel_title = "Word frequency"
+)
+
+# 2. Morphological family size (count of derived/compound family members)
+p_famsize <- plot_rank_distribution(
+  data        = df_lex_plot,
+  y_var       = "ROOT1_FamSize",
+  y_label     = "Family size",
+  panel_title = "Morph. family size"
+)
+
+# 3. Morphological family frequency (summed HAL frequency of family members)
+p_famhal <- plot_rank_distribution(
+  data        = df_lex_plot,
+  y_var       = "ROOT1_Freq_HAL",
+  y_label     = "Family frequency (HAL)",
+  panel_title = "Family frequency (HAL)"
+)
+
+# --- Assemble multi-panel figure with patchwork ---
+
+# Arrange all 3 plots in a single row (ncol = 3) and merge identical legends (guides = "collect")
+combined_rank_plot <- (p_freq + p_famsize + p_famhal) +
+  plot_layout(ncol = 3, guides = "collect") +
+  # Add an overarching figure title spanning all three panels
+  plot_annotation(
+    title = "Rank distributions",
+    theme = theme(
+      plot.title = element_text(face = "bold", size = 11, hjust = 0.5)
+    )
+  ) &
+  # The '&' operator applies theme settings across all subplots and the collected legend;
+  # negative bottom margin pulls the top legend closer to the panel titles
+  theme(
+    legend.position   = "top",
+    legend.text       = element_text(size = 10)#,
+    #legend.box.margin = margin(b = -4)
+  )
+
+# Render the combined figure
+combined_rank_plot
+```
+```{r}
+# save at latex \textwidth (6.3 in), so 1 pt in R = 1 pt in the pdf
+ggsave(
+  filename = file.path(resultsfolder, "rank_distributions.png"),
+  plot     = combined_rank_plot,
+  width    = 6.3,
+  height   = 2.6,
+  dpi      = 300,
+  bg       = "white"
+)
+```
+

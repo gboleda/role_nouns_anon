@@ -1,0 +1,202 @@
+---
+title: "Role noun project: explore main results"
+date: "`r Sys.Date()`"
+output:
+  rmdformats::robobook:
+    df_print: paged
+    code_folding: hide
+    highlight: tango
+    lightbox: true
+    gallery: true
+    use_bookdown: true
+---
+
+# Load packages, functions, models
+
+```{r setup, echo=TRUE, message=FALSE, warning=FALSE}
+rm(list=ls()) # start clean
+
+# source external R script which loads required libraries 
+# and defines helper functions
+source("aux_functions.R")
+```
+
+```{r}
+resultsfolder <- "results"
+if (!dir.exists(resultsfolder)) {
+  dir.create(resultsfolder)
+}
+
+modelfolder <- "models-main/"
+mdls_all <- load_model_list(modelfolder)
+# remove models with gender, if present
+drop_models <- c("gend_excluding_fam", "gend_only_typ")
+mdls_all <- mdls_all[!names(mdls_all) %in% drop_models]
+cat("models:", paste(names(mdls_all), collapse = ", "), "\n")
+```
+
+# Check diagnostics
+```{r}
+for (model_name in names(mdls_all)) {
+  result_table <- check_mcmc_diagnostics(
+    model = mdls_all[[model_name]],
+    model_name = model_name
+  )
+  #print(result_table)
+}
+```
+
+Check that all models have K-fold criterion.
+
+```{r}
+kfold_summary <- check_kfold_status(mdls_all)
+print(kfold_summary)
+```
+
+# Model comparison
+
+## Compare models with and without interaction term(s)
+
+Models without interactions are clearly superior.
+
+```{r}
+all_names   <- names(mdls_all)
+int_names   <- grep("_with_int$", all_names, value = TRUE)
+valid_bases <- intersect(sub("_with_int$", "", int_names), all_names)
+
+all_pair_summaries <- do.call(rbind, lapply(valid_bases, function(base_name) {
+  mymodels <- c(base_name, paste0(base_name, "_with_int"))
+  mymdls   <- mdls_all[mymodels]
+  comps    <- compare_models_kfold(mymdls, resultsfolder)
+  summarize_int_pair(comps)
+}))
+
+rownames(all_pair_summaries) <- NULL
+all_pair_summaries <- all_pair_summaries %>%
+  arrange(desc(elpd_kfold_model))
+# add clearer model name column:
+all_pair_summaries$model <- dplyr::coalesce(
+  as.character(model_meta$label[match(all_pair_summaries$model, model_meta$model)]),
+  as.character(all_pair_summaries$model)
+)
+all_pair_summaries_nice <- all_pair_summaries %>%
+  mutate(across(where(is.numeric), ~ round(.x, digits = 1)))
+all_pair_summaries_nice
+```
+
+Save to file:
+```{r}
+o <- df_to_tex(all_pair_summaries_nice, tex_file = "results/tab-comp-with-without-interaction.tex", caption = "Comparison of models with / without interaction terms.", label = "with-without-int")
+```
+
+
+## Compare models with different predictors 
+
+```{r}
+# keep only the models with no interactions
+# and that have a kfold comparison
+target_models <- kfold_summary %>%
+  filter(has_kfold) %>%
+  filter(!grepl("with_int", model_name)) %>%
+  pull(model_name)
+
+mdls_kfold <- mdls_all[intersect(names(mdls_all), target_models)]
+comps <- compare_models_kfold(mdls_kfold, resultsfolder)
+
+comps %>%
+  mutate(across(where(is.numeric), ~ round(.x, digits = 1))) %>%
+  select(model, elpd_diff_top, se_diff_top, compare2top, compare2prev, z_ratio_vs_prev, elpd_diff_vs_prev, elpd_kfold)
+```
+
+```{r}
+kfold_to_tex(
+  comp_df    = comps,
+  model_meta = model_meta,
+  tex_file   = "results/tab_model_comparison_main.tex"
+)
+```
+
+
+# Exploring the best models
+
+There are two models tied at the top. However, even if they are equivalent in terms of how well they model the data, the typicality-only model is more parsimonious and thus preferable all else being equal.
+
+## Excluding family size
+```{r}
+model1 <- mdls_all[["excluding_fam"]]
+summary(model1)
+```
+
+Fixed effects:
+```{r}
+plot_excl_fam <- plot_posterior_effects(
+  model      = model1,
+  var_labels = var_labels,
+  title      = "Model: excluding family size",
+  file_name  = "results/posteriors_excluding_fam_main.png"
+)
+```
+
+Individual conditional effects:
+```{r, echo=TRUE, message=FALSE, warning=FALSE, fig.width=15, fig.height=5}
+plot_conditional_effects(
+  model      = model1,
+  title = "Conditional effects of predictors: main results, typicality and frequency",
+  var_labels = var_labels,
+  file_name  = "results/conditional_eff_excluding_fam_main.png"
+)
+```
+
+## Only typicality
+
+(Equivalent.)
+
+```{r}
+model2 <- mdls_all[["only_typ"]]
+summary(model2)
+```
+
+Fixed effects:
+```{r}
+plot_typ <- plot_posterior_effects(
+  model      = model2,
+  var_labels = var_labels,
+  title      = "Model: only typicality",
+  file_name  = "results/posteriors_only_typ_main.png"
+)
+```
+
+Individual conditional effects:
+```{r, echo=TRUE, message=FALSE, warning=FALSE, fig.width=15, fig.height=5}
+plot_conditional_effects(
+  model      = model2,
+  title = "Conditional effects of predictors: main results, only typicality",
+  var_labels = var_labels,
+  file_name  = "results/conditional_eff_only_typ_main.png"
+)
+```
+
+Build combined plot and save to file.
+
+```{r}
+combined <- (plot_excl_fam + plot_typ) +
+  labs(y = NULL) + # Optional: remove duplicate y-axis title on the right panel
+  plot_layout(ncol = 2) +
+  plot_annotation(
+    title = "Posterior distributions of fixed effects",
+    theme = theme(
+      plot.title = element_text(size = 10, face = "bold", hjust = 0.5, margin = margin(t = 4, b = 8)),
+      plot.title.position = "plot"
+    )
+  ) &
+  scale_x_continuous(breaks = seq(-1.5, 1, by = 0.5)) &
+  coord_cartesian(xlim = c(-1.5, 1))
+
+combined
+```
+```{r}
+save_fig2file(combined, "results/posteriors_main_results", width = 6.5, height = 3.8)
+```
+
+
+

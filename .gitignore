@@ -1,0 +1,36 @@
+# R history and session data
+.Rhistory
+.Rapp.history
+.RData
+.RDataTmp
+.Ruserdata
+
+# RStudio project files
+.Rproj.user/
+*.Rproj
+
+# Knitr / R Markdown / Quarto build artifacts
+*_files/
+*_cache/
+*.utf8.md
+*.knit.md
+
+# Packrat / renv local library cache (keep renv.lock if used)
+packrat/lib/
+packrat/lib-linux/
+packrat/lib-macos/
+packrat/lib-windows/
+packrat/src/
+renv/library/
+renv/staging/
+renv/python/
+
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Temporary / OS lock files
+~$*
+.Rprofile.local
